@@ -27,6 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,700;9..144,900&display=swap">
 <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="wedding.css?v=intake-v1">
 </head>
 <body>
 
@@ -278,6 +279,11 @@
     </div>
   </div>
 </section>
+
+<section class="wedding-feature wedding-feature--strip" id="wedding" aria-labelledby="wedding-title"><div class="wrap">
+    <div class="wedding-card"><div><p class="eyebrow">Wedding choreography</p><h2 id="wedding-title">Wedding first-dance coaching</h2><p class="copy">Private wedding dance lessons and choreography built around your song and your experience. No dance experience needed.</p></div>
+    <button class="btn btn--ghost" type="button" data-wedding-open>Enquire about your first dance <span aria-hidden="true">→</span></button></div>
+    </div></section>
 
 <!-- ============== EVENTS ============== -->
 <section class="section" id="events">
@@ -567,12 +573,30 @@
       <img src="assets/images/logo_user.png" alt="" width="36" height="36">
       <span>Frisk &amp; Swing Dance Studio · Kuala Lumpur</span>
     </div>
-    <p class="footer__small">© <span id="yr"></span> Frisk &amp; Swing. Salsa, Bachata, Zouk. All rights reserved.</p>
+    <a href="#wedding" class="wedding-footer">Wedding First Dance</a>
+      <p class="footer__small">© <span id="yr"></span> Frisk &amp; Swing. Salsa, Bachata, Zouk. All rights reserved.</p>
   </div>
 </footer>
 
 <script src="schedule.js"></script>
 <script src="form.js"></script>
 <script src="app.js"></script>
+<dialog class="wedding-dialog" aria-labelledby="wedding-dialog-title">
+<button type="button" class="close" aria-label="Close enquiry">×</button>
+<p class="eyebrow">Frisk &amp; Swing · Wedding first dance</p><h2 id="wedding-dialog-title">Tell us about your first dance.</h2>
+<p class="intro">Leave your WhatsApp number so we can follow up about your first dance.</p>
+<form id="wedding-preview-form" method="dialog" autocomplete="off">
+<div><label for="wed-name">Your name</label><input id="wed-name" type="text" placeholder="e.g. Jamie Lim" maxlength="80" pattern=".*\S.*" required></div>
+<div><label for="wed-phone">WhatsApp number</label><input id="wed-phone" type="tel" inputmode="tel" placeholder="+6012 982xxxx" maxlength="24" aria-describedby="wed-phone-error" required><p id="wed-phone-error" class="wedding-error" hidden></p></div>
+<div><label for="wed-phone-confirm">Re-enter WhatsApp number</label><input id="wed-phone-confirm" type="tel" inputmode="tel" placeholder="Enter the same number again" maxlength="24" aria-describedby="wed-phone-confirm-error" required><p id="wed-phone-confirm-error" class="wedding-error" hidden></p></div>
+<div><label for="wed-date">Wedding date <span>(if known)</span></label><input id="wed-date" type="date"></div>
+<div><label for="wed-note">Anything else? <span>(optional)</span></label><textarea id="wed-note" maxlength="600" placeholder="Your song or what you’d like help with"></textarea></div>
+<p class="wedding-privacy" hidden>Frisk &amp; Swing shares your enquiry with the Love in Motion team so they can follow up on WhatsApp about your first dance.</p>
+<p class="preview-note" hidden>Staging preview · Use sample details. Your entries are not sent or saved.</p>
+<div id="wed-spam-check" hidden></div>
+<button class="btn btn--primary" type="submit" disabled>Send wedding enquiry</button>
+<div role="status"></div>
+</form></dialog>
+<script src="wedding.js?v=intake-v1"></script>
 </body>
 </html>
