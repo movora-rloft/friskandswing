@@ -210,6 +210,50 @@ test('Turnstile success must be boolean true with the exact request hostname and
   assert.ok(outbound.mock.calls.every(({ arguments: [url] }) => url === siteverify));
 });
 
+test('submission diagnostics distinguish failures without exposing payloads or upstream messages', async t => {
+  const logs = t.mock.method(console, 'warn', () => {});
+  const cases = [
+    ['turnstile', 'rejected', 403, siteverify, Response.json({ success: false, 'error-codes': ['invalid-input-secret', fixture.turnstileToken] }), { codes: ['invalid-input-secret'] }],
+    ['turnstile', 'hostname_mismatch', 403, siteverify, Response.json({ ...successfulChallenge, hostname: fixture.name }), {}],
+    ['turnstile', 'action_mismatch', 403, siteverify, Response.json({ ...successfulChallenge, action: fixture.note }), {}],
+    ['turnstile', 'upstream_http', 502, siteverify, new Response(fixture.note, { status: 503 }), { upstreamStatus: 503 }],
+    ['turnstile', 'invalid_response', 502, siteverify, new Response(fixture.note), {}],
+    ['notion', 'upstream_http', 502, createPage, Response.json({ code: 'object_not_found', message: fixture.note }, { status: 404 }), { upstreamStatus: 404, code: 'object_not_found' }],
+    ['notion', 'upstream_http', 502, createPage, Response.json({ code: fixture.note }, { status: 400 }), { upstreamStatus: 400 }],
+    ['notion', 'upstream_http', 502, createPage, new Response(fixture.note, { status: 503 }), { upstreamStatus: 503 }],
+    ['notion', 'timeout', 502, createPage, new DOMException(fixture.name, 'TimeoutError'), {}],
+    ['turnstile', 'transport_error', 502, siteverify, new Error(env.WEDDING_TURNSTILE_SECRET_KEY), {}],
+  ];
+  const ids = new Set();
+  for (const [stage, reason, status, failAt, upstream, details] of cases) {
+    const outbound = t.mock.method(globalThis, 'fetch', async url => {
+      if (url !== failAt) {
+        assert.equal(url, siteverify);
+        return Response.json(successfulChallenge);
+      }
+      if (upstream instanceof Error) throw upstream;
+      return upstream;
+    });
+    try {
+      const before = logs.mock.callCount();
+      const response = await submit();
+      assert.equal(response.status, status);
+      assert.deepEqual(await response.json(), { error: status === 403 ? 'Invalid request.' : 'Service unavailable.' });
+      assert.equal(logs.mock.callCount(), before + 1);
+      assert.equal(logs.mock.calls[before].arguments.length, 1);
+      const entry = JSON.parse(logs.mock.calls[before].arguments[0]);
+      const { requestId, ...fields } = entry;
+      assert.match(requestId, /^[0-9a-f-]{36}$/);
+      assert.equal(ids.has(requestId), false);
+      ids.add(requestId);
+      assert.deepEqual(fields, { event: 'wedding_intake_failure', stage, reason, ...details });
+      assert.deepEqual(outbound.mock.calls.map(c => c.arguments[0]), failAt === siteverify ? [siteverify] : [siteverify, createPage]);
+    } finally {
+      outbound.mock.restore();
+    }
+  }
+});
+
 test('upstream failures produce a generic error without saving an unverified lead or retrying a write', async t => {
   const confidential = 'fictional confidential diagnostic';
   for (const path of [siteverify, createPage]) {

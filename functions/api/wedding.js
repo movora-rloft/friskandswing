@@ -7,6 +7,16 @@ const requiredBindings = [
 ];
 const maxBodyBytes = 8192;
 const fieldLimits = { name: 80, whatsapp: 24, whatsappConfirm: 24, weddingDate: 10, note: 600, turnstileToken: 2048 };
+const turnstileErrorCodes = new Set([
+  'missing-input-secret', 'invalid-input-secret', 'missing-input-response', 'invalid-input-response',
+  'bad-request', 'timeout-or-duplicate', 'internal-error',
+]);
+const notionErrorCodes = new Set([
+  'invalid_json', 'invalid_request_url', 'invalid_request', 'validation_error', 'missing_version',
+  'unauthorized', 'restricted_resource', 'object_not_found', 'conflict_error', 'rate_limited',
+  'internal_server_error', 'bad_gateway', 'service_unavailable', 'database_connection_unavailable',
+  'gateway_timeout',
+]);
 
 function json(body, status) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -101,9 +111,22 @@ async function verifyChallenge(token, secret, hostname) {
     redirect: 'error',
     signal: AbortSignal.timeout(4000),
   });
-  if (!response.ok) throw new Error('Challenge verification unavailable');
-  const result = await response.json();
-  return result?.success === true && result.hostname === hostname && result.action === 'wedding_enquiry';
+  if (!response.ok) return { reason: 'upstream_http', upstreamStatus: response.status };
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return { reason: 'invalid_response' };
+  }
+  if (result?.success !== true) {
+    const codes = Array.isArray(result?.['error-codes'])
+      ? [...new Set(result['error-codes'].filter(code => turnstileErrorCodes.has(code)))] : [];
+    return { reason: 'rejected', ...(codes.length ? { codes } : {}) };
+  }
+  if (result.hostname !== hostname) return { reason: 'hostname_mismatch' };
+  if (result.action !== 'wedding_enquiry') return { reason: 'action_mismatch' };
+  return null;
 }
 
 function createLead({ name, phone, weddingDate, note }, env) {
@@ -153,12 +176,28 @@ export async function onRequestPost({ request, env }) {
   if (status) return invalid(status);
   const lead = validate(input);
   if (!lead) return invalid();
+
+  let stage = 'turnstile';
+  function logFailure(details) {
+    console.warn(JSON.stringify({ event: 'wedding_intake_failure', requestId: crypto.randomUUID(), stage, ...details }));
+  }
   try {
-    if (!(await verifyChallenge(lead.turnstileToken, env.WEDDING_TURNSTILE_SECRET_KEY, url.hostname))) return invalid(403);
+    const challengeFailure = await verifyChallenge(lead.turnstileToken, env.WEDDING_TURNSTILE_SECRET_KEY, url.hostname);
+    if (challengeFailure) {
+      logFailure(challengeFailure);
+      return ['upstream_http', 'invalid_response'].includes(challengeFailure.reason) ? unavailable(502) : invalid(403);
+    }
+    stage = 'notion';
     const response = await createLead(lead, env);
-    if (!response.ok) return unavailable(502);
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      const code = body?.code;
+      logFailure({ reason: 'upstream_http', upstreamStatus: response.status, ...(notionErrorCodes.has(code) ? { code } : {}) });
+      return unavailable(502);
+    }
     return json({ ok: true }, 201);
-  } catch {
+  } catch (error) {
+    logFailure({ reason: ['TimeoutError', 'AbortError'].includes(error?.name) ? 'timeout' : 'transport_error' });
     return unavailable(502);
   }
 }

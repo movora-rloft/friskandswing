@@ -21,3 +21,7 @@ In the `friskandswing` Pages project's **Production** bindings, set the followin
 5. After enabling production, confirm Cloudflare deploy success, GET readiness on the public domain, and that the real Turnstile widget loads without submitting synthetic PII. Verify the first genuine, authorized enquiry in the Lead Desk and that the existing monitor reports it once. Do not insert synthetic leads into the live tracker.
 
 To stop intake, disable `WEDDING_INTAKE_ENABLED` and redeploy (or roll back the Pages deployment). Existing leads are not deleted by rollback.
+
+## Diagnosing a failed submission
+
+Before an approved retry, start live Functions logs from the production deployment in the Cloudflare dashboard. Filter for `wedding_intake_failure`. The JSON log contains a generated request ID, the failing stage (`turnstile` or `notion`), a reason, and, when available, the upstream HTTP status and an allowlisted error code. Do not share the full request log or payload. A missing event does not prove success: check the browser POST status and the Lead Desk. After a timeout, verify whether a record exists before retrying.
