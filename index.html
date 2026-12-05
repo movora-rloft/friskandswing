@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,700;9..144,900&display=swap">
 <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="wedding.css?v=phone-confirm-v1">
+  <link rel="stylesheet" href="wedding.css?v=intake-v1">
 </head>
 <body>
 
@@ -591,10 +591,12 @@
 <div><label for="wed-phone-confirm">Re-enter WhatsApp number</label><input id="wed-phone-confirm" type="tel" inputmode="tel" placeholder="Enter the same number again" maxlength="24" aria-describedby="wed-phone-confirm-error" required><p id="wed-phone-confirm-error" class="wedding-error" hidden></p></div>
 <div><label for="wed-date">Wedding date <span>(if known)</span></label><input id="wed-date" type="date"></div>
 <div><label for="wed-note">Anything else? <span>(optional)</span></label><textarea id="wed-note" maxlength="600" placeholder="Your song or what you’d like help with"></textarea></div>
-<p class="preview-note">Staging preview · Use sample details. Your entries are not sent or saved.</p>
+<p class="wedding-privacy" hidden>Frisk &amp; Swing shares your enquiry with the Love in Motion team so they can follow up on WhatsApp about your first dance.</p>
+<p class="preview-note" hidden>Staging preview · Use sample details. Your entries are not sent or saved.</p>
+<div id="wed-spam-check" hidden></div>
 <button class="btn btn--primary" type="submit" disabled>Send wedding enquiry</button>
 <div role="status"></div>
 </form></dialog>
-<script src="wedding.js?v=phone-confirm-v1"></script>
+<script src="wedding.js?v=intake-v1"></script>
 </body>
 </html>

@@ -6,7 +6,14 @@ const status = form.querySelector('[role=status]');
 const phone = form.querySelector('#wed-phone');
 const confirmation = form.querySelector('#wed-phone-confirm');
 const staging = location.origin === 'https://staging.friskandswing.pages.dev';
+const production = ['https://www.friskandswing.com', 'https://friskandswing.com'].includes(location.origin);
+const spamCheck = form.querySelector('#wed-spam-check');
+form.querySelector('.preview-note').hidden = !staging;
+form.querySelector('.wedding-privacy').hidden = !production;
 let pending = false;
+let booting = false;
+let token = '';
+let widget;
 function normalizeMobile(value) {
   const compact = value.trim().replace(/[\s-]/g, '');
   const local = compact.startsWith('+60') ? `0${compact.slice(3)}` : compact;
@@ -23,12 +30,45 @@ for (const field of [phone, confirmation]) field.addEventListener('input', () =>
   if (field === phone) setPhoneError(phone);
   setPhoneError(confirmation);
 });
-for (const button of document.querySelectorAll('[data-wedding-open]')) button.addEventListener('click', () => enquiry.showModal());
+async function prepareLiveForm() {
+  if (!production || booting || widget !== undefined) return;
+  booting = true;
+  status.textContent = '';
+  try {
+    const response = await fetch('/api/wedding', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('Intake unavailable');
+    const { siteKey } = await response.json();
+    if (typeof siteKey !== 'string' || !siteKey) throw new Error('Missing site key');
+    if (!window.turnstile) await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { script.remove(); reject(new Error('Verification timed out')); }, 8000);
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.onload = () => { clearTimeout(timer); resolve(); };
+      script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('Verification unavailable')); };
+      document.head.append(script);
+    });
+    spamCheck.hidden = false;
+    const clearToken = () => { token = ''; submit.disabled = true; };
+    widget = window.turnstile.render(spamCheck, {
+      sitekey: siteKey, action: 'wedding_enquiry', size: 'flexible',
+      callback: value => { token = value; submit.disabled = pending; },
+      'expired-callback': clearToken, 'error-callback': clearToken,
+    });
+  } catch {
+    status.textContent = 'The enquiry form is unavailable right now. Please try again later.';
+  } finally {
+    booting = false;
+  }
+}
+for (const button of document.querySelectorAll('[data-wedding-open]')) button.addEventListener('click', () => {
+  enquiry.showModal();
+  void prepareLiveForm();
+});
 enquiry.querySelector('.close').addEventListener('click', () => enquiry.close());
 submit.disabled = !staging;
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!staging || pending) return;
+  if ((!staging && (!production || !token)) || pending) return;
   status.textContent = '';
   const number = normalizeMobile(phone.value);
   const repeated = normalizeMobile(confirmation.value);
@@ -40,21 +80,31 @@ form.addEventListener('submit', async event => {
   }
   pending = true;
   submit.disabled = true;
-  status.textContent = 'Submitting sample…';
+  status.textContent = staging ? 'Submitting sample…' : 'Sending your enquiry…';
   try {
-    const response = await fetch('/api/wedding-staging', {
+    const weddingDate = form.querySelector('#wed-date').value;
+    const payload = staging ? { sample: 'first-dance', hasDate: Boolean(weddingDate) } : {
+      name: form.querySelector('#wed-name').value.trim(),
+      whatsapp: number, whatsappConfirm: repeated, weddingDate,
+      note: form.querySelector('#wed-note').value.trim(), turnstileToken: token,
+    };
+    const response = await fetch(staging ? '/api/wedding-staging' : '/api/wedding', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sample: 'first-dance', hasDate: Boolean(form.querySelector('#wed-date').value) }),
-      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify(payload), signal: AbortSignal.timeout(20000),
     });
     const result = await response.json();
-    if (!response.ok || result.mode !== 'staging-fixture' || !result.record?.id) throw new Error('Sample not accepted');
-    status.textContent = 'Sample accepted as Frisk & Swing. No live enquiry was saved.';
+    if (!response.ok || (staging ? result.mode !== 'staging-fixture' || !result.record?.id : result.ok !== true)) throw new Error('Enquiry not accepted');
+    if (!staging) form.reset();
+    status.textContent = staging ? 'Sample accepted as Frisk & Swing. No live enquiry was saved.' : 'Thanks! We received your enquiry and will follow up on WhatsApp.';
   } catch {
-    status.textContent = 'Could not submit the sample. Try again.';
+    status.textContent = staging ? 'Could not submit the sample. Try again.' : 'We couldn’t confirm your enquiry was received. Please try again.';
   } finally {
     pending = false;
-    submit.disabled = false;
+    submit.disabled = !staging;
+    if (!staging) {
+      token = '';
+      window.turnstile.reset(widget);
+    }
   }
 });
 enquiry.addEventListener('close', () => {
