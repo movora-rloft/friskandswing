@@ -108,7 +108,8 @@ async function verifyChallenge(token, secret, hostname) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ secret, response: token }),
-    redirect: 'error',
+    // Workers rejects redirect: 'error'; use manual and reject non-2xx without following.
+    redirect: 'manual',
     signal: AbortSignal.timeout(4000),
   });
   if (!response.ok) return { reason: 'upstream_http', upstreamStatus: response.status };
@@ -160,7 +161,8 @@ function createLead({ name, phone, weddingDate, note }, env) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(lead),
-    redirect: 'error',
+    // Workers rejects redirect: 'error'; use manual and reject non-2xx without following.
+    redirect: 'manual',
     signal: AbortSignal.timeout(4000),
   });
 }

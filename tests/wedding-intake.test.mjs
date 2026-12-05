@@ -210,6 +210,26 @@ test('Turnstile success must be boolean true with the exact request hostname and
   assert.ok(outbound.mock.calls.every(({ arguments: [url] }) => url === siteverify));
 });
 
+test('upstream redirects are rejected without forwarding credentials or lead data', async t => {
+  const logs = t.mock.method(console, 'warn', () => {});
+  let redirectAt = siteverify;
+  const outbound = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url === redirectAt) return Response.redirect('https://fixture.invalid/', 307);
+    assert.equal(url, siteverify);
+    return Response.json(successfulChallenge);
+  });
+  for (const [target, stage, expectedCalls] of [[siteverify, 'turnstile', [siteverify]], [createPage, 'notion', [siteverify, createPage]]]) {
+    redirectAt = target;
+    outbound.mock.resetCalls();
+    logs.mock.resetCalls();
+    assert.equal((await submit()).status, 502);
+    assert.deepEqual(outbound.mock.calls.map(({ arguments: [url, init] }) => [url, init.redirect]), expectedCalls.map(url => [url, 'manual']));
+    assert.equal(logs.mock.callCount(), 1);
+    const { requestId, ...entry } = JSON.parse(logs.mock.calls[0].arguments[0]);
+    assert.deepEqual(entry, { event: 'wedding_intake_failure', stage, reason: 'upstream_http', upstreamStatus: 307 });
+  }
+});
+
 test('submission diagnostics distinguish failures without exposing payloads or upstream messages', async t => {
   const logs = t.mock.method(console, 'warn', () => {});
   const cases = [
@@ -259,7 +279,7 @@ test('upstream failures produce a generic error without saving an unverified lea
   for (const path of [siteverify, createPage]) {
     for (const kind of ['http', 'network', ...(path === siteverify ? ['malformed'] : [])]) {
       const outbound = t.mock.method(globalThis, 'fetch', async (url, options) => {
-        assert.equal(options.redirect, 'error');
+        assert.equal(options.redirect, 'manual');
         assert.ok(options.signal instanceof AbortSignal);
         if (url !== path) return Response.json(successfulChallenge);
         if (kind === 'network') throw new Error(confidential);
