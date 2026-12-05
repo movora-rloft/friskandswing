@@ -584,14 +584,14 @@
 <dialog class="wedding-dialog" aria-labelledby="wedding-dialog-title">
 <button type="button" class="close" aria-label="Close enquiry">×</button>
 <p class="eyebrow">Frisk &amp; Swing · Wedding first dance</p><h2 id="wedding-dialog-title">Tell us about your first dance.</h2>
-<p class="intro">Share a few details and the Frisk &amp; Swing team can get back to you on WhatsApp.</p>
+<p class="intro">Staging only. This form uses preset sample details and does not save to live Notion.</p>
 <form id="wedding-preview-form" method="dialog" autocomplete="off">
-<label for="wed-name">Your name</label><input id="wed-name" type="text" required maxlength="80" placeholder="e.g. Jamie Lim" autofocus>
-<label for="wed-phone">WhatsApp number</label><input id="wed-phone" type="tel" required maxlength="24" placeholder="+60 12 345 6789">
-<label for="wed-date">Wedding date <span>(if known)</span></label><input id="wed-date" type="date">
-<label for="wed-note">Anything else? <span>(optional)</span></label><textarea id="wed-note" maxlength="600" placeholder="Your song, experience or what you'd like help with"></textarea>
-<button class="btn btn--primary" type="submit">Send wedding enquiry</button>
-<p class="preview-note">Staging preview · Use sample details only. Nothing is sent or saved.</p><div role="status"></div>
+<label for="wed-name">Your name</label><input id="wed-name" type="text" value="Sample Frisk Couple" readonly>
+<label for="wed-phone">WhatsApp number</label><input id="wed-phone" type="tel" value="+1 202 555 0143" readonly>
+<label for="wed-date">Wedding date <span>(if known)</span></label><select id="wed-date"><option value="">Not yet known</option><option value="2099-06-10">10 June 2099 (sample)</option></select>
+<label for="wed-note">Anything else? <span>(optional)</span></label><textarea id="wed-note" readonly>Synthetic note: we have picked a song.</textarea>
+<button class="btn btn--primary" type="submit" disabled>Submit sample enquiry</button>
+<div role="status"></div>
 </form></dialog>
 <script src="wedding.js"></script>
 </body>
