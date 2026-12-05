@@ -42,7 +42,7 @@ export async function onRequestPost({ request }) {
         url: `https://www.notion.so/${fixtureId.replaceAll('-', '')}`,
         properties: {
           Client: { title: [{ type: 'text', text: { content: title }, plain_text: title }] },
-          Mobile: { phone_number: '+12025550143' },
+          Mobile: { phone_number: '+6012 982xxxx' },
           Source: { select: { name: 'Frisk & Swing' } },
           Stage: { select: { name: 'New lead' } },
           'Next Action': { select: { name: 'Book consultation' } },

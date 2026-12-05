@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,700;9..144,900&display=swap">
 <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="wedding.css">
+  <link rel="stylesheet" href="wedding.css?v=phone-confirm-v1">
 </head>
 <body>
 
@@ -584,15 +584,17 @@
 <dialog class="wedding-dialog" aria-labelledby="wedding-dialog-title">
 <button type="button" class="close" aria-label="Close enquiry">×</button>
 <p class="eyebrow">Frisk &amp; Swing · Wedding first dance</p><h2 id="wedding-dialog-title">Tell us about your first dance.</h2>
-<p class="intro">Staging only. This form uses preset sample details and does not save to live Notion.</p>
+<p class="intro">Leave your WhatsApp number so we can follow up about your first dance.</p>
 <form id="wedding-preview-form" method="dialog" autocomplete="off">
-<label for="wed-name">Your name</label><input id="wed-name" type="text" value="Sample Frisk Couple" readonly>
-<label for="wed-phone">WhatsApp number</label><input id="wed-phone" type="tel" value="+1 202 555 0143" readonly>
-<label for="wed-date">Wedding date <span>(if known)</span></label><select id="wed-date"><option value="">Not yet known</option><option value="2099-06-10">10 June 2099 (sample)</option></select>
-<label for="wed-note">Anything else? <span>(optional)</span></label><textarea id="wed-note" readonly>Synthetic note: we have picked a song.</textarea>
-<button class="btn btn--primary" type="submit" disabled>Submit sample enquiry</button>
+<div><label for="wed-name">Your name</label><input id="wed-name" type="text" placeholder="e.g. Jamie Lim" maxlength="80" pattern=".*\S.*" required></div>
+<div><label for="wed-phone">WhatsApp number</label><input id="wed-phone" type="tel" inputmode="tel" placeholder="+6012 982xxxx" maxlength="24" aria-describedby="wed-phone-error" required><p id="wed-phone-error" class="wedding-error" hidden></p></div>
+<div><label for="wed-phone-confirm">Re-enter WhatsApp number</label><input id="wed-phone-confirm" type="tel" inputmode="tel" placeholder="Enter the same number again" maxlength="24" aria-describedby="wed-phone-confirm-error" required><p id="wed-phone-confirm-error" class="wedding-error" hidden></p></div>
+<div><label for="wed-date">Wedding date <span>(if known)</span></label><input id="wed-date" type="date"></div>
+<div><label for="wed-note">Anything else? <span>(optional)</span></label><textarea id="wed-note" maxlength="600" placeholder="Your song or what you’d like help with"></textarea></div>
+<p class="preview-note">Staging preview · Use sample details. Your entries are not sent or saved.</p>
+<button class="btn btn--primary" type="submit" disabled>Send wedding enquiry</button>
 <div role="status"></div>
 </form></dialog>
-<script src="wedding.js"></script>
+<script src="wedding.js?v=phone-confirm-v1"></script>
 </body>
 </html>

@@ -19,7 +19,7 @@ test('staging submits a Notion-shaped Frisk & Swing sample without contacting li
   assert.equal(record.properties.Client.title[0].plain_text, 'Sample Frisk Couple');
   assert.equal(record.properties.Source.select.name, 'Frisk & Swing');
   assert.equal(record.properties['Wedding Date'].date, null);
-  assert.equal(record.properties.Mobile.phone_number, '+12025550143');
+  assert.equal(record.properties.Mobile.phone_number, '+6012 982xxxx');
   assert.equal(record.properties.Stage.select.name, 'New lead');
   assert.ok(record.id);
   const retry = await (await submit({ sample: 'first-dance', hasDate: false })).json();
